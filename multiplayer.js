@@ -148,7 +148,6 @@
       maxPlayers: Number.parseInt(playersLabel, 10) || DEFAULT_MAX_PLAYERS,
       genre,
       languages,
-      difficulty: $('.difficulty-option.selected')?.dataset.difficulty || saved.difficulty || 'medium',
       choiceCount: Number.parseInt($('.choice-stepper strong')?.textContent, 10) || saved.choiceCount || 4,
       roundCount: Number.parseInt($('.rounds-stepper strong')?.textContent, 10) || saved.roundCount || 10,
       durationSeconds: Number.parseInt($('.duration-stepper strong')?.textContent, 10) || Number.parseInt(saved.time, 10) || 30,
@@ -311,8 +310,7 @@
     const thai = window.getAppLanguage?.() === 'TH';
     if (roomLabel) roomLabel.textContent = thai ? 'ห้องบน Cloudflare' : 'Cloudflare room';
     const hostSettings = $$('.host-settings strong');
-    if (hostSettings.length >= 7) {
-      const difficultyNames = thai ? { easy: 'ง่าย', medium: 'ปานกลาง', hard: 'ยาก', extreme: 'ยากมาก' } : { easy: 'Easy', medium: 'Medium', hard: 'Hard', extreme: 'Extreme' };
+    if (hostSettings.length >= 6) {
       const genreName = (genre) => thai ? ({ 'Everything': 'ทุกแนวเพลง', 'Pop anthems': 'เพลงป๊อป', 'Indie & alternative': 'อินดี้และอัลเทอร์เนทีฟ', 'Hip-hop & Rap': '\u0e2e\u0e34\u0e1b\u0e2e\u0e2d\u0e1b\u0e41\u0e25\u0e30\u0e41\u0e23\u0e47\u0e1b', 'Throwback classics': 'เพลงคลาสสิกย้อนยุค', 'Thai songs': 'เพลงไทย', 'J-Pop': 'เจป๊อป' }[genre] || genre) : genre;
       hostSettings[0].textContent = window.getAppModeName?.(room.mode === 'SongBomb' ? 'SongBomb' : 'Quickfire') || (room.mode === 'SongBomb' ? 'Song Bomb' : 'Classic');
       hostSettings[1].textContent = thai ? `${room.maxPlayers} คน` : `${room.maxPlayers} max`;
@@ -320,9 +318,8 @@
       const languageSummary = (room.genre || 'Everything') === 'Everything' && languages.length ? ` · ${languages.map((language) => ({ en: 'EN', th: 'TH', ja: 'JP' }[language] || language.toUpperCase())).join('+')}` : '';
       hostSettings[2].textContent = String(room.genre || 'Everything').split('|').map(genreName).join(thai ? '، ' : ', ') + languageSummary;
       hostSettings[3].textContent = thai ? `${room.durationSeconds || 30} วินาที` : `${room.durationSeconds || 30} sec`;
-      hostSettings[4].textContent = difficultyNames[room.difficulty || 'medium'] || (room.difficulty || 'medium');
-      hostSettings[5].textContent = thai ? `${room.choiceCount || 4} ตัวเลือก` : `${room.choiceCount || 4} choices`;
-      hostSettings[6].textContent = `${room.roundCount || 10}`;
+      hostSettings[4].textContent = thai ? `${room.choiceCount || 4} ตัวเลือก` : `${room.choiceCount || 4} choices`;
+      hostSettings[5].textContent = `${room.roundCount || 10}`;
     }
     if (state.session?.host) {
       const playerStepper = $('.player-stepper strong');
@@ -362,7 +359,7 @@
     if (state.session?.host && room.phase === 'lobby') {
       const settings = currentSettings($('.host-name-input')?.value.trim());
       const host = players.find((player) => player.id === state.session.playerId);
-      if (host && (settings.name !== host.name || settings.mode !== room.mode || settings.maxPlayers !== room.maxPlayers || settings.genre !== room.genre || JSON.stringify(settings.languages) !== JSON.stringify(window.normalizeSongLanguages?.(room.languages || [])) || settings.difficulty !== (room.difficulty || 'medium') || settings.choiceCount !== (room.choiceCount || 4) || settings.roundCount !== (room.roundCount || 10) || settings.durationSeconds !== room.durationSeconds)) send('configure', settings);
+      if (host && (settings.name !== host.name || settings.mode !== room.mode || settings.maxPlayers !== room.maxPlayers || settings.genre !== room.genre || JSON.stringify(settings.languages) !== JSON.stringify(window.normalizeSongLanguages?.(room.languages || [])) || settings.choiceCount !== (room.choiceCount || 4) || settings.roundCount !== (room.roundCount || 10) || settings.durationSeconds !== room.durationSeconds)) send('configure', settings);
     }
     window.refreshSetupLanguage?.();
   }
@@ -545,7 +542,6 @@
       if (isNewRound) $('.track-line i').style.width = '0%';
     }
     if (room.currentRound) {
-      window.updateDifficultyMeter?.(room.currentRound.difficulty || 'medium');
       activeRoundSong = [null, '', room.currentRound.artwork || '', room.currentRound.previewUrl || ''];
       const mine = room.players.find((player) => player.id === state.session?.playerId);
       const choices = room.currentRound.choices || [];
@@ -1015,13 +1011,12 @@
     const request = ++state.prepareRequest;
     usedRoundSongs.clear();
     const room = getRoomState();
-    const desiredDifficulty = room.difficulty || 'medium';
     const choiceCount = Math.max(4, Math.min(8, Number(room.choiceCount) || 4));
     const roundCount = Math.max(1, Math.min(50, Number(room.roundCount) || ROUND_COUNT));
     const selectedGenre = room.genre || 'Everything';
     setRoomCatalogLoading(true);
     showNotice('Preparing playable songs…');
-    let catalogs = await window.getRoomStartupCatalogs?.(selectedGenre, roundCount * choiceCount, desiredDifficulty, choiceCount, false, room.languages)
+    let catalogs = await window.getRoomStartupCatalogs?.(selectedGenre, roundCount * choiceCount, choiceCount, false, room.languages)
       || await window.getRoundSongCatalogs?.(selectedGenre)
       || [{ name: selectedGenre, songs: activeCatalog }];
     if (selectedGenre === 'Everything') catalogs = window.filterSongCatalogsByLanguages?.(catalogs, room.languages) || catalogs;
@@ -1033,8 +1028,7 @@
     activeCatalog = catalogs.flatMap((pool) => pool.songs || []);
     let pools = catalogs.map(({ name, songs }) => ({
       name,
-      songs: [...new Map(songs.filter((song) => window.getSongDifficulty?.(song) === desiredDifficulty)
-        .map((song) => [`${song[0]}|${song[1]}`, song])).values()].sort(() => Math.random() - 0.5),
+      songs: [...new Map(songs.map((song) => [`${song[0]}|${song[1]}`, song])).values()].sort(() => Math.random() - 0.5),
     }));
     pools = pools.flatMap((pool) => {
       const poolsByLanguage = new Map();
@@ -1100,7 +1094,7 @@
         entries.forEach(({ song }) => usedKeys.add(`${song[0]}|${song[1]}`));
         selected = { genre: selectedGenre === 'Everything' ? 'Everything' : pool.name, entries };
       }
-      if (!selected) throw new Error(`Could not find ${choiceCount} playable ${desiredDifficulty} songs from one genre for round ${roundIndex + 1}. Try another difficulty or genre.`);
+      if (!selected) throw new Error(`Could not find ${choiceCount} playable songs from one genre for round ${roundIndex + 1}. Try another genre.`);
       const { genre, entries } = selected;
       const choiceRecords = entries.map(({ song, asset }) => {
         const songGenre = song[9]?.catalogGenre || genre;
@@ -1111,7 +1105,7 @@
       const { song, asset } = entries[answerIndex];
       const answer = { title: song[0], artist: song[1], subtitle: choiceRecords[answerIndex].subtitle || '', artwork: asset.artworkUrl100 || song[2] || '', previewUrl: song[3] || asset.previewUrl };
       if (genre === 'Vocaloid') vocaloidAnswerEntries.push({ song, answer });
-      rounds.push({ choices: choiceRecords, answerIndex, answer, difficulty: window.getSongDifficulty?.(song, asset) || 'medium', genre });
+      rounds.push({ choices: choiceRecords, answerIndex, answer, genre });
     }
     if (vocaloidAnswerEntries.length) {
       showNotice(`Finishing Vocaloid titles for ${roundCount} rounds…`);
@@ -1127,7 +1121,6 @@
     const request = ++state.prepareRequest;
     usedRoundSongs.clear();
     const settings = getRoomState();
-    const difficulty = settings.difficulty || 'medium';
     const genre = settings.genre || 'Everything';
     setRoomCatalogLoading(true);
     let catalogs;
@@ -1135,7 +1128,7 @@
       try {
         // Song Bomb cycles through the prepared list, so prepare a substantial
         // pool instead of accepting a tiny cache that repeats after a few turns.
-        catalogs = await window.getRoomStartupCatalogs(genre, 100, difficulty, 4, genre === 'Everything', settings.languages);
+        catalogs = await window.getRoomStartupCatalogs(genre, 100, 4, genre === 'Everything', settings.languages);
       } catch {
         // Keep a playable partial catalog if the full target is unavailable.
         catalogs = await window.getCachedRoundSongCatalogs?.(genre) || [];
@@ -1149,7 +1142,7 @@
     const filteredCatalogs = genre === 'Everything' ? window.filterSongCatalogsByLanguages?.(catalogs, settings.languages) || catalogs : catalogs;
     activeCatalog = filteredCatalogs.flatMap(({ songs }) => songs || []);
     const candidates = [...new Map(filteredCatalogs.flatMap(({ songs }) => songs || [])
-      .filter((song) => song?.[3] && window.getSongDifficulty?.(song) === difficulty)
+      .filter((song) => song?.[3])
       .map((song) => [`${song[0]}|${song[1]}`, song])).values()].sort(() => Math.random() - 0.5);
     const songs = [];
     for (let offset = 0; offset < candidates.length && songs.length < 100; offset += 12) {
@@ -1164,7 +1157,7 @@
       }
       showNotice(`Preparing Song Bomb songs… ${Math.min(songs.length, 100)}/100`);
     }
-    if (songs.length < 4) throw new Error('Could not prepare enough playable songs. Try another genre or difficulty.');
+    if (songs.length < 4) throw new Error('Could not prepare enough playable songs. Try another genre.');
     if (settings.genre === 'Vocaloid') {
       songs.forEach((item) => {
         item.subtitle = window.getVocaloidTitleSubtitle?.(item.sourceSong) || '';
@@ -1590,7 +1583,7 @@
   });
 
   document.addEventListener('click', (event) => {
-    if (event.target.closest('.genre-option') || event.target.closest('.language-option') || event.target.closest('.stepper-arrow') || event.target.closest('.difficulty-option') || event.target.closest('.mode-choice')) configureFromForm();
+    if (event.target.closest('.genre-option') || event.target.closest('.language-option') || event.target.closest('.stepper-arrow') || event.target.closest('.mode-choice')) configureFromForm();
   });
 
   document.addEventListener('change', (event) => {

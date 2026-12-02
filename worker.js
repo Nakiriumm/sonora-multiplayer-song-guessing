@@ -95,7 +95,6 @@ function cleanRound(round) {
   return {
     choices,
     answerIndex: round.answerIndex,
-    difficulty: ['easy', 'medium', 'hard', 'extreme'].includes(round.difficulty) ? round.difficulty : 'medium',
     genre: String(round.genre || 'Everything').slice(0, 60),
     answer: {
       title: String(answer.title).slice(0, 160),
@@ -120,7 +119,7 @@ export default {
       return stub.fetch('https://room.internal/create', {
         method: 'POST',
         headers: { 'content-type': 'application/json' },
-        body: JSON.stringify({ code, name: body.name.trim(), mode: body.mode, maxPlayers: body.maxPlayers, genre: body.genre, languages: body.languages, difficulty: body.difficulty, choiceCount: body.choiceCount, roundCount: body.roundCount, durationSeconds: body.durationSeconds }),
+        body: JSON.stringify({ code, name: body.name.trim(), mode: body.mode, maxPlayers: body.maxPlayers, genre: body.genre, languages: body.languages, choiceCount: body.choiceCount, roundCount: body.roundCount, durationSeconds: body.durationSeconds }),
       });
     }
 
@@ -178,7 +177,6 @@ export class GameRoom extends DurableObject {
       maxPlayers: room.maxPlayers,
       genre: room.genre,
       languages: normalizeLanguages(room.languages),
-      difficulty: ['easy', 'medium', 'hard', 'extreme'].includes(room.difficulty) ? room.difficulty : 'medium',
       choiceCount: Math.max(4, Math.min(8, Number(room.choiceCount) || 4)),
       roundCount: Math.max(1, Math.min(50, Math.round(Number(room.roundCount) || ROUND_COUNT))),
       durationSeconds: room.durationSeconds || DEFAULT_ROUND_SECONDS,
@@ -204,7 +202,6 @@ export class GameRoom extends DurableObject {
             choices: [],
             previewUrl: room.bombSongs?.[room.bombSongIndex]?.previewUrl || '',
             artwork: room.bombSongs?.[room.bombSongIndex]?.artwork || '',
-            difficulty: room.difficulty || 'medium',
             genre: room.genre || 'Everything',
           }
         : room.phase === 'game' || room.phase === 'break'
@@ -212,7 +209,6 @@ export class GameRoom extends DurableObject {
             choices: room.rounds[room.roundIndex]?.choices || [],
             previewUrl: room.rounds[room.roundIndex]?.answer.previewUrl || '',
             artwork: room.rounds[room.roundIndex]?.answer.artwork || '',
-            difficulty: room.rounds[room.roundIndex]?.difficulty || 'medium',
             genre: room.rounds[room.roundIndex]?.genre || room.genre || 'Everything',
           }
         : null,
@@ -251,7 +247,6 @@ export class GameRoom extends DurableObject {
         maxPlayers: Math.max(2, Math.min(20, Number(body.maxPlayers) || 8)),
         genre: normalizeGenre(body.genre).slice(0, 180),
         languages: normalizeLanguages(body.languages),
-        difficulty: ['easy', 'medium', 'hard', 'extreme'].includes(body.difficulty) ? body.difficulty : 'medium',
         choiceCount: Math.max(4, Math.min(8, Number(body.choiceCount) || 4)),
         roundCount: Math.max(1, Math.min(50, Math.round(Number(body.roundCount) || ROUND_COUNT))),
         durationSeconds: [30, 45, 60].includes(Number(body.durationSeconds)) ? Number(body.durationSeconds) : DEFAULT_ROUND_SECONDS,
@@ -411,18 +406,17 @@ export class GameRoom extends DurableObject {
       const genre = typeof action.genre === 'string' ? normalizeGenre(action.genre).slice(0, 180) : room.genre;
       const languages = action.languages === undefined ? normalizeLanguages(room.languages) : normalizeLanguages(action.languages);
       const mode = action.mode === 'SongBomb' || action.mode === 'Quickfire' ? action.mode : (room.mode || 'Quickfire');
-      const difficulty = ['easy', 'medium', 'hard', 'extreme'].includes(action.difficulty) ? action.difficulty : (room.difficulty || 'medium');
       const choiceCount = Math.max(4, Math.min(8, Number(action.choiceCount) || Number(room.choiceCount) || 4));
       const roundCount = Math.max(1, Math.min(50, Math.round(Number(action.roundCount) || Number(room.roundCount) || ROUND_COUNT)));
       const durationSeconds = [30, 45, 60].includes(Number(action.durationSeconds)) ? Number(action.durationSeconds) : room.durationSeconds;
-      if (name === player.name && maxPlayers === room.maxPlayers && genre === room.genre && JSON.stringify(languages) === JSON.stringify(normalizeLanguages(room.languages)) && mode === (room.mode || 'Quickfire') && difficulty === (room.difficulty || 'medium') && choiceCount === (room.choiceCount || 4) && roundCount === (room.roundCount || ROUND_COUNT) && durationSeconds === room.durationSeconds) return;
+      if (name === player.name && maxPlayers === room.maxPlayers && genre === room.genre && JSON.stringify(languages) === JSON.stringify(normalizeLanguages(room.languages)) && mode === (room.mode || 'Quickfire') && choiceCount === (room.choiceCount || 4) && roundCount === (room.roundCount || ROUND_COUNT) && durationSeconds === room.durationSeconds) return;
       player.name = name;
       room.players[0].name = name;
       room.maxPlayers = maxPlayers;
       room.genre = genre;
       room.languages = languages;
       room.mode = mode;
-      room.difficulty = difficulty;
+      delete room.difficulty;
       room.choiceCount = choiceCount;
       room.roundCount = roundCount;
       room.durationSeconds = durationSeconds;

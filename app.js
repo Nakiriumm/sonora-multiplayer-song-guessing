@@ -56,7 +56,7 @@ document.body.appendChild(joinPage);
 const joinNameInput = joinPage.querySelector('#player-name');
 const joinedRoomPanel = document.createElement('div');
 joinedRoomPanel.className = 'joined-room-panel';
-joinedRoomPanel.innerHTML = '<div class="joined-room-heading"><p class="eyebrow">Cloudflare room</p><h3>Your crew is <em>here.</em></h3><div class="host-settings"><span><small>Mode</small><strong>Classic</strong></span><span><small>Players</small><strong>8 max</strong></span><span><small>Genre</small><strong>Everything</strong></span><span><small>Per song</small><strong>30 sec</strong></span><span><small>Difficulty</small><strong>Medium</strong></span><span><small>Choices</small><strong>4 choices</strong></span><span><small>Rounds</small><strong>10</strong></span></div></div><div class="joined-room-list"></div>';
+joinedRoomPanel.innerHTML = '<div class="joined-room-heading"><p class="eyebrow">Cloudflare room</p><h3>Your crew is <em>here.</em></h3><div class="host-settings"><span><small>Mode</small><strong>Classic</strong></span><span><small>Players</small><strong>8 max</strong></span><span><small>Genre</small><strong>Everything</strong></span><span><small>Per song</small><strong>30 sec</strong></span><span><small>Choices</small><strong>4 choices</strong></span><span><small>Rounds</small><strong>10</strong></span></div></div><div class="joined-room-list"></div>';
 joinedRoomPanel.hidden = true;
 joinPage.querySelector('.join-content').appendChild(joinedRoomPanel);
 
@@ -83,7 +83,7 @@ modal.addEventListener('click', (event) => {
 // Round UI and synced room game state.
 const gameView = document.createElement('section');
 gameView.className = 'game-view'; gameView.hidden = true;
-gameView.innerHTML = `<header class="game-topbar"><button class="game-exit" type="button">← Leave room</button><b>SONORA</b><span>ROUND <strong class="game-round">1</strong> / 10</span></header><div class="game-layout"><section class="round-play"><div class="round-heading"><div><p class="eyebrow">Listen close</p><h1>Name that <em>track.</em></h1></div><div class="round-clock"><strong>30</strong><small>SECONDS LEFT</small></div></div><div class="vinyl-stage"><div class="game-vinyl"><span>?</span></div><p>THE NEXT SONG IS READY</p></div><div class="track-progress"><div class="track-line"><i></i></div><div class="track-marks"><span class="active">0.1s</span><span>0.5s</span><span>2s</span><span>8s</span><span>15s</span></div></div><div class="player-controls"><label><span class="speaker-icon">◖))</span><input aria-label="Volume" type="range" min="0" max="100" value="65"></label><button class="game-play" type="button" aria-label="Play current section"><span class="play-icon" aria-hidden="true"></span></button><button class="game-skip" type="button">Skip <span>→</span></button></div><div class="answer-heading"><strong>Pick the song</strong><span class="difficulty-meter difficulty-medium" role="status" aria-label="Song difficulty: medium"><span class="difficulty-bars" aria-hidden="true"><i></i><i></i><i></i><i></i></span><b class="difficulty-label">Medium</b></span><span class="guess-status">4 choices</span></div><div class="song-choices"></div><p class="round-feedback" aria-live="polite">Choose quickly for the highest score.</p></section><aside class="game-leaderboard"><p class="eyebrow">Live scores</p><h2>Leaderboard</h2><div class="score-list"></div><div class="scoring-note"><b>How scoring works</b><p>Correct at 0.1s earns the most. Wrong guesses, later clues, and slower answers reduce your points.</p></div></aside></div>`;
+gameView.innerHTML = `<header class="game-topbar"><button class="game-exit" type="button">← Leave room</button><b>SONORA</b><span>ROUND <strong class="game-round">1</strong> / 10</span></header><div class="game-layout"><section class="round-play"><div class="round-heading"><div><p class="eyebrow">Listen close</p><h1>Name that <em>track.</em></h1></div><div class="round-clock"><strong>30</strong><small>SECONDS LEFT</small></div></div><div class="vinyl-stage"><div class="game-vinyl"><span>?</span></div><p>THE NEXT SONG IS READY</p></div><div class="track-progress"><div class="track-line"><i></i></div><div class="track-marks"><span class="active">0.1s</span><span>0.5s</span><span>2s</span><span>8s</span><span>15s</span></div></div><div class="player-controls"><label><span class="speaker-icon">◖))</span><input aria-label="Volume" type="range" min="0" max="100" value="65"></label><button class="game-play" type="button" aria-label="Play current section"><span class="play-icon" aria-hidden="true"></span></button><button class="game-skip" type="button">Skip <span>→</span></button></div><div class="answer-heading"><strong>Pick the song</strong><span class="guess-status">4 choices</span></div><div class="song-choices"></div><p class="round-feedback" aria-live="polite">Choose quickly for the highest score.</p></section><aside class="game-leaderboard"><p class="eyebrow">Live scores</p><h2>Leaderboard</h2><div class="score-list"></div><div class="scoring-note"><b>How scoring works</b><p>Correct at 0.1s earns the most. Wrong guesses, later clues, and slower answers reduce your points.</p></div></aside></div>`;
 document.body.appendChild(gameView);
 const catalogLoadingIndicator=document.createElement('div');
 catalogLoadingIndicator.className='catalog-loading-indicator';
@@ -728,27 +728,25 @@ window.getCachedRoundSongCatalogs=async(genre='Everything')=>{
   catalogSnapshotByGenre.set(genre,songs);
   return [{name:genre,songs}];
 };
-window.getRoomStartupCatalogs=async(genre='Everything',requiredCount=40,difficulty='medium',minimumChoiceCount=4,requireAllGenres=false,languages=[])=>{
+window.getRoomStartupCatalogs=async(genre='Everything',requiredCount=40,minimumChoiceCount=4,requireAllGenres=false,languages=[])=>{
   genre=genreAliases[genre]||genre;
   if(disabledGenres.has(genre))genre='Everything';
   const selectedLanguages=new Set(genre==='Everything'?normalizeSongLanguages(languages):[]);
   const matchesLanguage=(song,pool)=>!selectedLanguages.size||selectedLanguages.has(getSongCatalogLanguage(song,song?.[9]?.catalogGenre||pool?.name||''));
   const required=Math.max(4,Math.min(500,Number(requiredCount)||40));
   const minimumPerPool=Math.max(4,Math.min(8,Number(minimumChoiceCount)||4));
-  const difficultyMultiplier={easy:2,medium:4,hard:8,extreme:12}[difficulty]||4;
-  const rankCoverageTarget={easy:64,medium:144,hard:304,extreme:480}[difficulty]||144;
-  const expansionTarget=(count,sourceGenre)=>Math.min(getGenreCatalogTarget(sourceGenre),Math.max(count+4,count*difficultyMultiplier+4,rankCoverageTarget));
-  const playableCount=catalogs=>(catalogs||[]).reduce((sum,pool)=>sum+(pool.songs||[]).filter(song=>song?.[3]&&getSongDifficulty(song)===difficulty&&matchesLanguage(song,pool)).length,0);
+  const expansionTarget=(count,sourceGenre)=>Math.min(getGenreCatalogTarget(sourceGenre),Math.max(count+4,count*2+4,32));
+  const playableCount=catalogs=>(catalogs||[]).reduce((sum,pool)=>sum+(pool.songs||[]).filter(song=>song?.[3]&&matchesLanguage(song,pool)).length,0);
   const hasPlayablePool=catalogs=>{
     if(genre==='Everything'){
       const counts=new Map();
-      for(const pool of catalogs||[])for(const song of pool.songs||[])if(song?.[3]&&getSongDifficulty(song)===difficulty&&matchesLanguage(song,pool)){
+      for(const pool of catalogs||[])for(const song of pool.songs||[])if(song?.[3]&&matchesLanguage(song,pool)){
         const language=getSongCatalogLanguage(song,song?.[9]?.catalogGenre||pool.name||'');
         counts.set(language,(counts.get(language)||0)+1);
       }
       return [...counts.values()].some(count=>count>=minimumPerPool);
     }
-    return (catalogs||[]).some(pool=>(pool.songs||[]).filter(song=>song?.[3]&&getSongDifficulty(song)===difficulty&&matchesLanguage(song,pool)).length>=minimumPerPool);
+    return (catalogs||[]).some(pool=>(pool.songs||[]).filter(song=>song?.[3]&&matchesLanguage(song,pool)).length>=minimumPerPool);
   };
   const everythingBalanceGenres=[...new Set(sourceGenres.map(getGenreBalanceKey))];
   const requiredRounds=Math.ceil(required/minimumPerPool);
@@ -756,7 +754,7 @@ window.getRoomStartupCatalogs=async(genre='Everything',requiredCount=40,difficul
   const playableCountsByGenre=catalogs=>{
     const counts=new Map();
     for(const pool of catalogs||[]){
-      const count=(pool.songs||[]).filter(song=>song?.[3]&&getSongDifficulty(song)===difficulty&&matchesLanguage(song,pool)).length;
+      const count=(pool.songs||[]).filter(song=>song?.[3]&&matchesLanguage(song,pool)).length;
       const key=getGenreBalanceKey(pool.name);
       counts.set(key,(counts.get(key)||0)+count);
     }
@@ -782,7 +780,7 @@ window.getRoomStartupCatalogs=async(genre='Everything',requiredCount=40,difficul
       catalogs=[...groups].map(([name,songs])=>({name,songs}));
     }
     catalogs=[...groups].map(([name,songs])=>({name,songs}));
-    if(playableCount(catalogs)<required||!hasPlayablePool(catalogs))throw new Error(`Only ${playableCount(catalogs)} playable ${difficulty} songs are cached for ${genre.replaceAll('|', ', ')}. Check your connection and try again.`);
+    if(playableCount(catalogs)<required||!hasPlayablePool(catalogs))throw new Error(`Only ${playableCount(catalogs)} playable songs are cached for ${genre.replaceAll('|', ', ')}. Check your connection and try again.`);
     return catalogs;
   }
   if(genre==='Everything'){
@@ -811,34 +809,9 @@ window.getRoomStartupCatalogs=async(genre='Everything',requiredCount=40,difficul
   }else{
     catalogs=[{name:genre,songs:await loadQuickGenreCatalog(genre,expansionTarget(required,genre))}];
   }
-  if(playableCount(catalogs)<required||!hasPlayablePool(catalogs))throw new Error(`Only ${playableCount(catalogs)} playable ${difficulty} songs are cached for ${genre}. Check your connection and try again.`);
+  if(playableCount(catalogs)<required||!hasPlayablePool(catalogs))throw new Error(`Only ${playableCount(catalogs)} playable songs are cached for ${genre}. Check your connection and try again.`);
   return catalogs;
 };
-function getSongDifficulty(song,asset){
-  const streamCount=[song?.totalStreams,song?.streams,song?.[7],asset?.totalStreams,asset?.playCount,asset?.streams]
-    .map(Number).find((value)=>Number.isFinite(value)&&value>0);
-  if(streamCount){
-    if(streamCount>=1_000_000_000)return 'easy';
-    if(streamCount>=100_000_000)return 'medium';
-    if(streamCount>=10_000_000)return 'hard';
-    return 'extreme';
-  }
-  const popularityValue=[song?.popularity,song?.[8],asset?.popularity]
-    .map(Number).find((value)=>Number.isFinite(value)&&value>=0&&value<=100);
-  if(popularityValue!==undefined){
-    if(popularityValue>=90)return 'easy';
-    if(popularityValue>=70)return 'medium';
-    if(popularityValue>=30)return 'hard';
-    return 'extreme';
-  }
-  const rank=Number(song?.[5]||asset?.catalogRank||asset?.searchRank)||0;
-  // Apple Search has no stream totals; its result order is the available popularity proxy.
-  if(rank>0&&rank<=8)return 'easy';
-  if(rank<=18&&rank>8)return 'medium';
-  if(rank<=38&&rank>18)return 'hard';
-  if(rank>38)return 'extreme';
-  return 'medium';
-}
 const jpopTitleAliases = new Map([
   ['\u591c\u306b\u99c6\u3051\u308b', { english: 'Into the Night', romaji: 'Yoru ni Kakeru' }],
   ['\u602a\u7269', { english: 'Monster', romaji: 'Kaibutsu' }],
@@ -973,20 +946,6 @@ async function resolveVocaloidTitleSubtitle(song){
 }
 window.getVocaloidTitleSubtitle=getVocaloidTitleSubtitle;
 window.resolveVocaloidTitleSubtitle=resolveVocaloidTitleSubtitle;
-function updateDifficultyMeter(difficulty='medium'){
-  const levels=['easy','medium','hard','extreme'];
-  const level=levels.includes(difficulty)?difficulty:'medium';
-  const meter=gameView.querySelector('.difficulty-meter');
-  if(!meter)return;
-  meter.className=`difficulty-meter difficulty-${level}`;
-  const thai = currentLanguage === 'TH';
-  const difficultyNames = thai ? ['ง่าย', 'ปานกลาง', 'ยาก', 'ยากมาก'] : ['Easy', 'Medium', 'Hard', 'Extreme'];
-  const difficultyIndex = levels.indexOf(level);
-  meter.setAttribute('aria-label', thai ? `ระดับความยากของเพลง: ${difficultyNames[difficultyIndex]}` : `Song difficulty: ${level}`);
-  meter.querySelector('.difficulty-label').textContent=difficultyNames[difficultyIndex];
-}
-window.getSongDifficulty=getSongDifficulty;
-window.updateDifficultyMeter=updateDifficultyMeter;
 function applySongArtwork(element,asset){if(!element||!asset?.artworkUrl100)return;const imageUrl=asset.artworkUrl100.replace(/^http:/,'https:');const image=new Image();image.onload=()=>{element.style.backgroundImage=`url("${imageUrl}")`;element.style.backgroundSize='cover';element.style.backgroundPosition='center';element.classList.add('cover-loaded');};image.src=imageUrl;}
 function setChoiceSubtitle(choice,subtitle){const titleNode=choice.querySelector('.song-title');if(!titleNode)return;let node=choice.querySelector('.song-title-subtitle');if(!subtitle){node?.remove();return;}if(!node){node=document.createElement('small');node.className='song-title-subtitle';const origin=choice.querySelector('.song-origin');titleNode.insertBefore(node,origin);}if(node.textContent!==subtitle)node.textContent=subtitle;}
 const choiceArtworkObserver=new MutationObserver(()=>{const currentRound=roundNo;gameView.querySelectorAll('.song-choice').forEach(choice=>{const title=choice.querySelector('.song-title strong')?.textContent;const artist=choice.dataset.artist;const song=[...activeCatalog,...roundSongs].find(item=>item[0]===title&&(!artist||item[1]===artist));if(song){const songGenre=song[9]?.catalogGenre||activeRoundGenre;const subtitle=songGenre==='Vocaloid'?'':getJPopSubtitle(song,songGenre);setChoiceSubtitle(choice,subtitle);loadSongAsset(song).then(asset=>{if(currentRound===roundNo&&choice.isConnected)applySongArtwork(choice.querySelector('.cover-art'),asset);});}});});
@@ -998,7 +957,6 @@ const usedRoundSongs=new Set();
 const unavailableSongs=new Set();
 async function pickPlayableChoices(allowVocaloidExpansionWait=true){
   const room=getRoomState();
-  const difficulty=room.difficulty||'medium';
   const choiceCount=room.choiceCount||4;
   const selectedGenre=genreAliases[room.genre]||room.genre||'Everything';
   let catalogs=await window.getRoundSongCatalogs?.(selectedGenre)||[{name:selectedGenre,songs:activeCatalog}];
@@ -1009,7 +967,7 @@ async function pickPlayableChoices(allowVocaloidExpansionWait=true){
   }
   let eligiblePools=catalogs.map(({name,songs})=>({
     name,
-    songs:songs.filter(song=>getSongDifficulty(song)===difficulty&&!usedRoundSongs.has(song)&&!unavailableSongs.has(`${song[0]}|${song[1]}`)).sort(()=>Math.random()-.5)
+    songs:songs.filter(song=>!usedRoundSongs.has(song)&&!unavailableSongs.has(`${song[0]}|${song[1]}`)).sort(()=>Math.random()-.5)
   })).filter(pool=>pool.songs.length>=choiceCount);
   if(selectedGenre!=='Everything')eligiblePools=eligiblePools.flatMap(pool=>{
     const byLanguage=new Map();
@@ -1119,10 +1077,9 @@ async function launchGame(){
     }
     if(activeCatalog.length<4)activeCatalog=roundSongs;
     const choiceCount=Math.max(4,Math.min(8,Number(r.choiceCount)||4));
-    const difficulty=r.difficulty||'medium';
     if(window.getRoomStartupCatalogs){
       feedback.textContent='Finding playable songs for the first round…';
-      const startupCatalogs=await window.getRoomStartupCatalogs(selectedGenre,choiceCount,difficulty,choiceCount,selectedGenre==='Everything',r.languages);
+      const startupCatalogs=await window.getRoomStartupCatalogs(selectedGenre,choiceCount,choiceCount,selectedGenre==='Everything',r.languages);
       activeCatalog=startupCatalogs.flatMap(pool=>pool.songs||[]);
       for(const {name,songs} of startupCatalogs){
         catalogSnapshotByGenre.set(name,songs||[]);
@@ -1141,7 +1098,7 @@ async function launchGame(){
         const task=(selectedGenre==='Everything'
           ? loadGenreCatalog('Everything').then(()=>sourceGenres.map(name=>({name,songs:everythingGenreCatalogs.get(name)||[]})))
           : window.getRoomStartupCatalogs
-            ? window.getRoomStartupCatalogs(selectedGenre,target,difficulty,choiceCount,false,r.languages)
+            ? window.getRoomStartupCatalogs(selectedGenre,target,choiceCount,false,r.languages)
             : loadGenreCatalog(selectedGenre).then(catalog=>[{name:selectedGenre,songs:catalog}])).then(catalogs=>{
           activeCatalog=catalogs.flatMap(pool=>pool.songs||[]);
           for(const {name,songs} of catalogs){
@@ -1218,7 +1175,6 @@ async function nextRound(){
 const choiceSubtitles=choices.map(choice=>{const songGenre=choice[9]?.catalogGenre||activeRoundGenre;return songGenre==='Vocaloid'?'':getJPopSubtitle(choice,songGenre);});
   const answerGenre=song[9]?.catalogGenre||activeRoundGenre;
   activeRoundSongSubtitle=answerGenre==='Vocaloid'?getVocaloidTitleSubtitle(song):choiceSubtitles[answerIndex]||'';
-  updateDifficultyMeter(getSongDifficulty(song));
   gameView.dataset.answer=song[0];
   const roundLabel=gameView.querySelector('.game-round');if(roundLabel)roundLabel.textContent=roundNo;
   const clock=gameView.querySelector('.round-clock strong');if(clock)clock.textContent=roundLeft;
@@ -1456,7 +1412,7 @@ document.querySelector('.setup-modal').appendChild(joinedPanel);
 const roomStateKey = 'sonora-room-state';
 const profileNameKey = 'sonora-profile-name';
 const setupNameKey = 'sonora-room-setup-name';
-const defaultRoomState = { hostName: '', maxPlayers: 8, mode: 'Quickfire', genre: '', languages: ['en'], difficulty: 'medium', choiceCount: 4, roundCount: 10, duration: 30, time: '30 seconds', active: true, players: [{ name: '', role: 'Host' }] };
+const defaultRoomState = { hostName: '', maxPlayers: 8, mode: 'Quickfire', genre: '', languages: ['en'], choiceCount: 4, roundCount: 10, duration: 30, time: '30 seconds', active: true, players: [{ name: '', role: 'Host' }] };
 
 function getRoomState() {
   try {
@@ -1467,7 +1423,7 @@ function getRoomState() {
     }
     room.languages=normalizeSongLanguages(room.languages);
     if (!availableModes.has(room.mode)) room.mode = 'Quickfire';
-    if (!['easy', 'medium', 'hard', 'extreme'].includes(room.difficulty)) room.difficulty = 'medium';
+    delete room.difficulty;
     if (![4, 5, 6, 7, 8].includes(Number(room.choiceCount))) room.choiceCount = 4;
     if (!Number.isInteger(Number(room.roundCount)) || Number(room.roundCount) < 1 || Number(room.roundCount) > 50) room.roundCount = 10;
     return room;
@@ -1513,7 +1469,7 @@ const choiceCountField = document.createElement('div');
 choiceCountField.className = 'setup-field choice-count-field';
 choiceCountField.innerHTML = '<span>Answer choices</span><div class="player-stepper choice-stepper"><button type="button" class="stepper-arrow" aria-label="Decrease answer choices">&#8722;</button><strong>4 choices</strong><button type="button" class="stepper-arrow" aria-label="Increase answer choices">&#43;</button></div><small>Choose from 4 to 8 songs per round</small>';
 choiceCountField.querySelector('strong').textContent = `${getRoomState().choiceCount || 4} ${currentLanguage === 'TH' ? '\u0e15\u0e31\u0e27\u0e40\u0e25\u0e37\u0e2d\u0e01' : 'choices'}`;
-durationField?.parentElement.insertBefore(choiceCountField, document.querySelector('.difficulty-setting-field'));
+durationField?.after(choiceCountField);
 choiceCountField.querySelector('[aria-label="Decrease answer choices"]').addEventListener('click', () => updateChoiceCount(-1));
 choiceCountField.querySelector('[aria-label="Increase answer choices"]').addEventListener('click', () => updateChoiceCount(1));
 function updateChoiceCount(direction) {
@@ -1541,23 +1497,6 @@ function updateRoundCount(direction) {
 }
 roundsField.querySelector('[aria-label="Decrease rounds"]').addEventListener('click', () => updateRoundCount(-1));
 roundsField.querySelector('[aria-label="Increase rounds"]').addEventListener('click', () => updateRoundCount(1));
-
-const difficultyOptions = document.querySelectorAll('.difficulty-option');
-const savedDifficulty = getRoomState().difficulty || 'medium';
-difficultyOptions.forEach((option) => {
-  option.classList.toggle('selected', option.dataset.difficulty === savedDifficulty);
-  option.setAttribute('aria-pressed', String(option.dataset.difficulty === savedDifficulty));
-  option.addEventListener('click', () => {
-    difficultyOptions.forEach((item) => {
-      const selected = item === option;
-      item.classList.toggle('selected', selected);
-      item.setAttribute('aria-pressed', String(selected));
-    });
-    const room = getRoomState();
-    room.difficulty = option.dataset.difficulty;
-    saveRoomState(room);
-  });
-});
 
 function updateLaunchAvailability() {
   const launchButton = document.querySelector('.launch-button');
@@ -1597,15 +1536,14 @@ function renderRoomRosters() {
   renderRoster(document.querySelector('.joined-list'), room, 'Waiting for players');
   renderRoster(document.querySelector('.joined-room-list'), room, 'Waiting for players');
   const hostSettings = document.querySelectorAll('.host-settings strong');
-  if (hostSettings.length >= 7) {
+  if (hostSettings.length >= 6) {
     hostSettings[0].textContent = getAppModeName(room.mode);
     hostSettings[1].textContent = `${room.maxPlayers} max`;
     const languageSummary = (room.genre || 'Everything') === 'Everything' && room.languages?.length ? ` · ${room.languages.map((language) => ({ en: 'EN', th: 'TH', ja: 'JP' }[language] || language.toUpperCase())).join('+')}` : '';
     hostSettings[2].textContent = String(room.genre || 'Everything').replaceAll('|', ', ') + languageSummary;
     hostSettings[3].textContent = room.time.replace(' seconds', ' sec');
-    hostSettings[4].textContent = (room.difficulty || 'medium').replace(/^./, (letter) => letter.toUpperCase());
-    hostSettings[5].textContent = `${room.choiceCount || 4} choices`;
-    hostSettings[6].textContent = `${room.roundCount || 10}`;
+    hostSettings[4].textContent = `${room.choiceCount || 4} choices`;
+    hostSettings[5].textContent = `${room.roundCount || 10}`;
   }
 }
 
@@ -2240,11 +2178,10 @@ const localizedSiteCopy = {
     hostNameHint: 'This is how your crew will see you', nameGateEyebrow: 'Before we start', nameGateTitle: 'What should<br /><em>we call you?</em>',
     nameGateDescription: 'Your name will appear in the room for everyone to see.', roomCode: 'Room code', continue: 'Continue',
     joinedRoom: 'Cloudflare room', joinedCrew: 'Your crew is <em>here.</em>',
-    settings: ['Mode', 'Players', 'Genre', 'Per song', 'Difficulty', 'Choices', 'Rounds'],
-    settingsDifficulty: ['Easy', 'Medium', 'Hard', 'Extreme'],
+    settings: ['Mode', 'Players', 'Genre', 'Per song', 'Choices', 'Rounds'],
     setupPlayer: 'Max players', setupPlayerHint: 'Everyone gets a turn to guess',
     setupTimeHint: 'How long players have to lock in', setupChoicesHint: 'Choose from 4 to 8 songs per round',
-    setupRoundsHint: 'Choose how many rounds to play', setupDifficultyHint: 'Choose how popular or obscure the songs can be',
+    setupRoundsHint: 'Choose how many rounds to play',
     launchSolo: 'Start solo play', launchBomb: 'Start Song Bomb', launchClassic: 'Start Classic',
     modeClassic: 'Classic', modeSolo: 'Solo Play', modeBomb: 'Song Bomb', soloBadge: 'Single player', roomBadge: 'Cloudflare room',
     volume: 'Volume', play: 'Play current section', skip: 'Skip', seconds: 'SECONDS LEFT', roundLabel: 'ROUND',
@@ -2283,11 +2220,10 @@ const localizedSiteCopy = {
     hostNameHint: 'ชื่อที่เพื่อน ๆ จะเห็นในห้อง', nameGateEyebrow: 'ก่อนเริ่มเกม', nameGateTitle: 'อยากให้เรา<br /><em>เรียกคุณว่าอะไร?</em>',
     nameGateDescription: 'ชื่อของคุณจะแสดงให้ทุกคนในห้องเห็น', roomCode: 'รหัสห้อง', continue: 'ดำเนินการต่อ',
     joinedRoom: 'ห้องบน Cloudflare', joinedCrew: 'กลุ่มของคุณ<br /><em>อยู่ที่นี่แล้ว</em>',
-    settings: ['โหมด', 'ผู้เล่น', 'แนวเพลง', 'ต่อเพลง', 'ความยาก', 'ตัวเลือก', 'รอบ'],
-    settingsDifficulty: ['ง่าย', 'ปานกลาง', 'ยาก', 'ยากมาก'],
+    settings: ['โหมด', 'ผู้เล่น', 'แนวเพลง', 'ต่อเพลง', 'ตัวเลือก', 'รอบ'],
     setupPlayer: 'จำนวนผู้เล่นสูงสุด', setupPlayerHint: 'ทุกคนจะได้ผลัดกันทายเพลง',
     setupTimeHint: 'เวลาที่ผู้เล่นมีเพื่อตอบ', setupChoicesHint: 'เลือกเพลงได้รอบละ 4 ถึง 8 เพลง',
-    setupRoundsHint: 'กำหนดจำนวนรอบที่ต้องการเล่น', setupDifficultyHint: 'เลือกระดับความนิยมของเพลง',
+    setupRoundsHint: 'กำหนดจำนวนรอบที่ต้องการเล่น',
     launchSolo: 'เริ่มเล่นคนเดียว', launchBomb: 'เริ่มเกมระเบิดเพลง', launchClassic: 'เริ่มเกมคลาสสิก',
     modeClassic: 'คลาสสิก', modeSolo: 'เล่นคนเดียว', modeBomb: 'เกมระเบิดเพลง', soloBadge: 'ผู้เล่นคนเดียว', roomBadge: 'ห้องบน Cloudflare',
     volume: 'ระดับเสียง', play: 'เล่นช่วงเพลงปัจจุบัน', skip: 'ข้าม', seconds: 'วินาทีที่เหลือ', roundLabel: 'รอบ',
@@ -2464,10 +2400,6 @@ function applyLanguage(language) {
   setText('.choice-count-field small', thaiSetup ? '\u0e40\u0e25\u0e37\u0e2d\u0e01\u0e44\u0e14\u0e49 4 \u0e16\u0e36\u0e07 8 \u0e40\u0e1e\u0e25\u0e07\u0e15\u0e48\u0e2d\u0e23\u0e2d\u0e1a' : 'Choose from 4 to 8 songs per round');
   setText('.rounds-setting-field>span', thaiSetup ? '\u0e08\u0e33\u0e19\u0e27\u0e19\u0e23\u0e2d\u0e1a' : 'Rounds');
   setText('.rounds-setting-field small', thaiSetup ? '\u0e40\u0e25\u0e37\u0e2d\u0e01\u0e08\u0e33\u0e19\u0e27\u0e19\u0e23\u0e2d\u0e1a\u0e17\u0e35\u0e48\u0e08\u0e30\u0e40\u0e25\u0e48\u0e19' : 'Choose how many rounds to play');
-  setText('.difficulty-setting-field>span', thaiSetup ? '\u0e23\u0e30\u0e14\u0e31\u0e1a\u0e04\u0e27\u0e32\u0e21\u0e22\u0e32\u0e01\u0e02\u0e2d\u0e07\u0e40\u0e1e\u0e25\u0e07' : 'Song difficulty');
-  setText('.difficulty-setting-field small', thaiSetup ? '\u0e40\u0e25\u0e37\u0e2d\u0e01\u0e23\u0e30\u0e14\u0e31\u0e1a\u0e04\u0e27\u0e32\u0e21\u0e19\u0e34\u0e22\u0e21\u0e02\u0e2d\u0e07\u0e40\u0e1e\u0e25\u0e07' : 'Choose how popular or obscure the songs can be');
-  setText('.difficulty-options button.easy', thaiSetup ? '\u0e07\u0e48\u0e32\u0e22' : 'Easy'); setText('.difficulty-options button.normal', thaiSetup ? '\u0e1b\u0e01\u0e15\u0e34' : 'Medium'); setText('.difficulty-options button.hard', thaiSetup ? '\u0e22\u0e32\u0e01' : 'Hard'); setText('.difficulty-options button.extreme', thaiSetup ? '\u0e22\u0e32\u0e01\u0e21\u0e32\u0e01' : 'Extreme');
-  document.querySelector('.difficulty-setting-field [role="group"]')?.setAttribute('aria-label', thaiSetup ? '\u0e23\u0e30\u0e14\u0e31\u0e1a\u0e04\u0e27\u0e32\u0e21\u0e22\u0e32\u0e01\u0e02\u0e2d\u0e07\u0e40\u0e1e\u0e25\u0e07' : 'Song difficulty');
   document.querySelectorAll('.time-setting-field .stepper-arrow').forEach((button, index) => button.setAttribute('aria-label', `${selectedMode === 'SongBomb' ? thaiSetup ? '\u0e1b\u0e23\u0e31\u0e1a\u0e23\u0e30\u0e22\u0e30\u0e40\u0e27\u0e25\u0e32\u0e15\u0e48\u0e2d\u0e40\u0e17\u0e34\u0e23\u0e4c\u0e19' : 'Adjust turn length' : thaiSetup ? '\u0e1b\u0e23\u0e31\u0e1a\u0e23\u0e30\u0e22\u0e30\u0e40\u0e27\u0e25\u0e32' : 'Adjust round length'}: ${index === 0 ? (thaiSetup ? '\u0e25\u0e14' : 'decrease') : (thaiSetup ? '\u0e40\u0e1e\u0e34\u0e48\u0e21' : 'increase')}`));
   document.querySelectorAll('.choice-count-field .stepper-arrow').forEach((button, index) => button.setAttribute('aria-label', `${thaiSetup ? '\u0e1b\u0e23\u0e31\u0e1a\u0e08\u0e33\u0e19\u0e27\u0e19\u0e15\u0e31\u0e27\u0e40\u0e25\u0e37\u0e2d\u0e01' : 'Adjust answer choices'}: ${index === 0 ? (thaiSetup ? '\u0e25\u0e14' : 'decrease') : (thaiSetup ? '\u0e40\u0e1e\u0e34\u0e48\u0e21' : 'increase')}`));
   document.querySelectorAll('.rounds-setting-field .stepper-arrow').forEach((button, index) => button.setAttribute('aria-label', `${thaiSetup ? '\u0e1b\u0e23\u0e31\u0e1a\u0e08\u0e33\u0e19\u0e27\u0e19\u0e23\u0e2d\u0e1a' : 'Adjust rounds'}: ${index === 0 ? (thaiSetup ? '\u0e25\u0e14' : 'decrease') : (thaiSetup ? '\u0e40\u0e1e\u0e34\u0e48\u0e21' : 'increase')}`));
@@ -2525,7 +2457,6 @@ function applyLanguage(language) {
   setText('.player-setting-field>span', ui.setupPlayer); setText('.player-setting-field small', ui.setupPlayerHint);
   setText('.time-setting-field small', selectedMode === 'SongBomb' ? (currentLanguage === 'TH' ? 'แต่ละคนมีเวลาตอบเท่าไร' : 'How long each player has to answer') : (currentLanguage === 'TH' ? 'กำหนดเวลาให้แต่ละรอบ' : 'Fixed for the selected game mode'));
   setText('.choice-count-field small', ui.setupChoicesHint); setText('.rounds-setting-field small', ui.setupRoundsHint);
-  setText('.difficulty-setting-field small', ui.setupDifficultyHint);
   setText('.game-skip', ui.skip);
   gameView.querySelector('.player-controls input[type="range"]')?.setAttribute('aria-label', ui.volume);
   document.querySelector('.game-play')?.setAttribute('aria-label', ui.play);
@@ -2575,10 +2506,6 @@ function applyLanguage(language) {
   setHtml('.setup-footer>span', `<i class="status-dot"></i>${selectedMode === 'Solo' ? ui.soloBadge : ui.roomBadge}`);
   setHtml('.copy-button', `${ui.copyRoomLink} <span aria-hidden="true">↗</span>`);
   document.querySelectorAll('.game-skip').forEach((button) => { button.innerHTML = `${ui.skip} <span>→</span>`; });
-  document.querySelectorAll('.difficulty-label').forEach((label) => {
-    const level = label.closest('.difficulty-meter')?.className.match(/difficulty-(easy|medium|hard|extreme)/)?.[1] || 'medium';
-    label.textContent = currentLanguage === 'TH' ? (ui.settingsDifficulty[['easy', 'medium', 'hard', 'extreme'].indexOf(level)]) : level[0].toUpperCase() + level.slice(1);
-  });
   const footerStatus = document.querySelector('.setup-footer>span');
   if (footerStatus && !footerStatus.querySelector('.status-dot')) {
     const statusDot = document.createElement('i');
